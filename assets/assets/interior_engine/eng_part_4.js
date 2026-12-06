@@ -84,6 +84,7 @@ api.buildNode = function(node, parent) {
       obj.userData.layoutH = node.d;
       obj.userData._w = node.w;
       obj.userData._d = node.d;
+      obj.userData.meta = meta;
       selectable.set(node.id, obj);
     }
   } else if (kind === 'ceiling') {
@@ -141,6 +142,7 @@ api.buildNode = function(node, parent) {
     obj.userData.sourceId = node.sourceId;
     obj.userData.name = node.name || node.id;
     obj.userData.kind = 'roomShell';
+    obj.userData.meta = node.meta || {};
     selectable.set(node.id, obj);
   } else if (kind === 'furniture' || kind === 'content') {
     obj = api.buildFurniture(node);
@@ -274,7 +276,10 @@ api.buildScene = function(data) {
 
   api.applyTopDownCamera(data);
 
-  api.setHud((data.name || 'فضا') + ' · شیشه · بکشید برای چرخش · نگه‌داشتن دیوار ۵ثانیه = رنگ');
+  const baseHud = (data.name || 'فضا') + ' · شیشه · بکشید برای چرخش · نگه‌داشتن دیوار ۵ثانیه = رنگ';
+  state.defaultHud = baseHud;
+  state.hoverRoomId = null;
+  api.setHud(baseHud);
   state.ready = true;
   api.postToFlutter({ type: 'state.ready', roomId: data.roomId || data.hallId });
 }

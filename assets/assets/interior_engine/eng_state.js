@@ -27,6 +27,10 @@ export const state = {
   pointerDownPos: null,
   longPressTimer: null,
   longPressTarget: null,
+  /** شناسه اتاق زیر نشانگر در نمای سالن (hover نام/جزئیات) */
+  hoverRoomId: null,
+  /** متن پیش‌فرض HUD بعد از ترک hover اتاق */
+  defaultHud: '',
 };
 
 export const selectable = new Map();

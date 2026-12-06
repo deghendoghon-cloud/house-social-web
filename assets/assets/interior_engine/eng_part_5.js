@@ -163,6 +163,59 @@ api.init = function() {
       ev.preventDefault();
     }
 
+    function formatRoomHoverHud(obj) {
+      const meta = obj.userData.meta || {};
+      const name = meta.hoverLabel || obj.userData.name || 'اتاق';
+      // جزئیات بیشتر بعداً از همین meta خوانده می‌شوند (itemCount، accessLevel، …)
+      return name;
+    }
+
+    function clearRoomHover() {
+      if (!state.hoverRoomId) return;
+      state.hoverRoomId = null;
+      api.setHud(state.defaultHud || '');
+      api.postToFlutter({ type: 'roomHover', sourceId: null, name: null, meta: null });
+    }
+
+    function updateRoomHover(ndc) {
+      if (state.dragTarget || state.editMode && state.pointerDownPos) {
+        // هنگام کشیدن/ویرایش فعال، hover را قطع نکن مگر ترک کامل
+      }
+      if (state.dragTarget) {
+        clearRoomHover();
+        return;
+      }
+      const hit = pickSelectable(ndc);
+      if (!hit) {
+        clearRoomHover();
+        return;
+      }
+      const k = hit.userData.kind;
+      // فقط کف/پوستهٔ اتاق در سالن (دارای sourceId اتاق)
+      if ((k !== 'roomFloor' && k !== 'roomShell') || !hit.userData.sourceId) {
+        clearRoomHover();
+        return;
+      }
+      const roomId = hit.userData.sourceId;
+      if (state.hoverRoomId === roomId) return;
+      state.hoverRoomId = roomId;
+      const meta = hit.userData.meta || {};
+      const name = meta.hoverLabel || hit.userData.name || 'اتاق';
+      api.setHud(formatRoomHoverHud(hit));
+      api.postToFlutter({
+        type: 'roomHover',
+        sourceId: roomId,
+        name: name,
+        kind: k,
+        meta: {
+          hoverLabel: name,
+          accessLevel: meta.accessLevel || null,
+          itemCount: meta.itemCount != null ? meta.itemCount : null,
+          systemKey: meta.systemKey || null,
+        },
+      });
+    }
+
     function onPointerMove(ev) {
       if (state.longPressTimer && state.pointerDownPos) {
         const ndc = eventToNDC(ev);
@@ -170,6 +223,11 @@ api.init = function() {
           const dist = Math.hypot(ndc.clientX - state.pointerDownPos.x, ndc.clientY - state.pointerDownPos.y);
           if (dist > 12) clearLongPress();
         }
+      }
+      // hover نام اتاق در نمای سالن (حتی خارج از editMode)
+      if (!state.dragTarget) {
+        const ndcHover = eventToNDC(ev);
+        if (ndcHover) updateRoomHover(ndcHover);
       }
       if (!state.dragTarget || !state.editMode) return;
       const ndc = eventToNDC(ev);
