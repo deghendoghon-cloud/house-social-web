@@ -163,25 +163,28 @@ api.init = function() {
       ev.preventDefault();
     }
 
-    function formatRoomHoverHud(obj) {
+    function roomHoverLabel(obj) {
       const meta = obj.userData.meta || {};
-      const name = meta.hoverLabel || obj.userData.name || 'اتاق';
-      // جزئیات بیشتر بعداً از همین meta خوانده می‌شوند (itemCount، accessLevel، …)
-      return name;
+      return meta.hoverLabel || obj.userData.name || 'اتاق';
     }
 
     function clearRoomHover() {
-      if (!state.hoverRoomId) return;
+      if (!state.hoverRoomId) {
+        api.hideRoomTip();
+        return;
+      }
       state.hoverRoomId = null;
-      api.setHud(state.defaultHud || '');
+      api.hideRoomTip();
       api.postToFlutter({ type: 'roomHover', sourceId: null, name: null, meta: null });
     }
 
     function updateRoomHover(ndc) {
-      if (state.dragTarget || state.editMode && state.pointerDownPos) {
-        // هنگام کشیدن/ویرایش فعال، hover را قطع نکن مگر ترک کامل
-      }
       if (state.dragTarget) {
+        clearRoomHover();
+        return;
+      }
+      // فقط در نمای پلان سالن
+      if (!state.planMode) {
         clearRoomHover();
         return;
       }
@@ -191,17 +194,17 @@ api.init = function() {
         return;
       }
       const k = hit.userData.kind;
-      // فقط کف/پوستهٔ اتاق در سالن (دارای sourceId اتاق)
       if ((k !== 'roomFloor' && k !== 'roomShell') || !hit.userData.sourceId) {
         clearRoomHover();
         return;
       }
       const roomId = hit.userData.sourceId;
+      const meta = hit.userData.meta || {};
+      const name = roomHoverLabel(hit);
+      // موقعیت tip همیشه با موس به‌روز شود
+      api.showRoomTip(name, ndc.clientX, ndc.clientY);
       if (state.hoverRoomId === roomId) return;
       state.hoverRoomId = roomId;
-      const meta = hit.userData.meta || {};
-      const name = meta.hoverLabel || hit.userData.name || 'اتاق';
-      api.setHud(formatRoomHoverHud(hit));
       api.postToFlutter({
         type: 'roomHover',
         sourceId: roomId,
@@ -224,7 +227,7 @@ api.init = function() {
           if (dist > 12) clearLongPress();
         }
       }
-      // hover نام اتاق در نمای سالن (حتی خارج از editMode)
+      // tooltip نام اتاق روی موس (نمای سالن)
       if (!state.dragTarget) {
         const ndcHover = eventToNDC(ev);
         if (ndcHover) updateRoomHover(ndcHover);
@@ -402,6 +405,9 @@ api.init = function() {
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('pointerleave', () => {
+      clearRoomHover();
+    });
 
     window.addEventListener('resize', () => {
       const w = Math.max(window.innerWidth, 1);

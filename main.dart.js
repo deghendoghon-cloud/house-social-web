@@ -38883,7 +38883,7 @@ k.k(0,"layoutH",56)
 k.k(0,"kind","chair")
 k.k(0,"selectable",!0)
 q.push(new A.lV("friend_seat_"+c,B.Fv,b,"friend:"+c,24+e*80+28,20,24+d*84+28,0,56,40,56,"#6D4C41",a1,a1,k,B.cb))}}a0=a3>a4?a3:a4
-return new A.UK(a2,b1.b,a5,a4+16,280,r,a6,"#F7F4EF",q,new A.aeW(p,20,o,a0*1.25+100,a0*0.4,a0*3,0.12,1.05,-3.1416,3.1416,!1),b3)},
+return new A.UK(a2,b1.b,a5,a4+16,280,r,a6,"#F7F4EF",q,new A.aeW(p,20,o,a0*1.25+100,a0*0.4,a0*3,0.12,1.05,-3.1416,3.1416,!1,!1),b3)},
 cuH(c1,c2,c3,c4,c5,c6,c7,c8){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2,a3,a4,a5,a6=null,a7="patternColor",a8="intensity",a9="imageUrl",b0="#6D4C41",b1=c4===B.a_,b2=b1?1000:700,b3=b1?700:1000,b4=A.c([],t.Gk),b5=b2/2,b6=b3/2,b7=c1.a,b8=t.N,b9=t.z,c0=A.u(b8,b9)
 c0.k(0,"pattern",c1.b.c)
 c0.k(0,a7,c1.c)
@@ -38928,7 +38928,7 @@ k=s.ch
 f.k(0,"systemKey",k)
 b4.push(new A.lV("room_floor_"+h,B.vj,g,h,n,3,l,0,p,3,o,j,a6,a6,f,B.cb))
 f=c5.h(0,h)
-c=A.D(["isRoom",!0,"hoverLabel",g,"accessLevel",e,"itemCount",J.aK(f==null?B.vF:f),"systemKey",k],b8,b9)
+c=A.D(["isRoom",!0,"hoverLabel",g,"accessLevel",e,"itemCount",J.aK(f==null?B.vF:f),"systemKey",k,"matte",!0,"planMode",!0],b8,b9)
 k=m+o-3
 b4.push(new A.lV("room_w_n_"+h,B.lf,g,h,n,140,k,0,p,280,6,i,a6,a6,A.bu(c,b8,b9),B.cb))
 m+=3
@@ -38989,7 +38989,7 @@ k=a2.b
 if(k===a2)A.Z(A.kk(a2.a))
 b4.push(new A.lV("room_door_"+h,B.Fu,"\u062f\u0631 "+g,h,r,100.8,m,0,k,201.6,s,"#90CAF9",a6,a6,A.D(["opening",!0,"kind","door","side",a,"isRoomDoor",!0,"frameColorHex","#B0BEC5","openable",!0],b8,b9),B.cb))}for(b1=c2.length,a4=0;a4<c2.length;c2.length===b1||(0,A.F)(c2),++a4){a5=c2[a4]
 b8=c7.h(0,a5.a)
-b4.push(A.c8I(a5,c4,b3,b2,b8))}return new A.UK("hall","\u0633\u0627\u0644\u0646",b2,b3,280,b7,"#B3E5FC",a6,b4,new A.aeW(b5,10,b6,1050,250,2200,0.12,1.05,-3.1416,3.1416,!1),c8)},
+b4.push(A.c8I(a5,c4,b3,b2,b8))}return new A.UK("hall","\u0633\u0627\u0644\u0646",b2,b3,280,b7,"#B3E5FC",a6,b4,new A.aeW(b5,10,b6,1050,280,2000,0.08,0.42,-0.55,0.55,!1,!0),c8)},
 c8J(a1,a2,a3,a4,a5,a6){var s,r,q,p,o,n,m,l,k=a1.b,j=k==="door",i=a1.c,h=i==="n"||i==="s"?a3:a2,g=a1.e,f=g/2/h,e=B.c.ao(a1.d,f+0.02,1-f-0.02),d=e*h,c=A.c6(),b=A.c6(),a=A.c6(),a0=A.c6()
 switch(i){case"n":c.seZ(a4+d)
 b.seZ(a5+a2+a6/2-1.5)
@@ -39210,7 +39210,7 @@ _.x=i
 _.y=j
 _.z=k},
 aYl:function aYl(){},
-aeW:function aeW(a,b,c,d,e,f,g,h,i,j,k){var _=this
+aeW:function aeW(a,b,c,d,e,f,g,h,i,j,k,l){var _=this
 _.a=a
 _.b=b
 _.c=c
@@ -39221,7 +39221,8 @@ _.r=g
 _.w=h
 _.x=i
 _.y=j
-_.z=k},
+_.z=k
+_.Q=l},
 cs2(a){var s
 if(!B.e.bR(a,"room_door_"))return null
 s=B.e.d5(a,10)
@@ -151155,7 +151156,7 @@ $1(a){return a.dB()},
 $S:293}
 A.aeW.prototype={
 dB(){var s=this
-return A.D(["targetX",s.a,"targetY",s.b,"targetZ",s.c,"distance",s.d,"minDistance",s.e,"maxDistance",s.f,"minPolar",s.r,"maxPolar",s.w,"minAzimuth",s.x,"maxAzimuth",s.y,"showCeiling",!1],t.N,t.z)}}
+return A.D(["targetX",s.a,"targetY",s.b,"targetZ",s.c,"distance",s.d,"minDistance",s.e,"maxDistance",s.f,"minPolar",s.r,"maxPolar",s.w,"minAzimuth",s.x,"maxAzimuth",s.y,"showCeiling",!1,"planMode",s.Q],t.N,t.z)}}
 A.JC.prototype={
 G(){return"DoorTapAction."+this.b}}
 A.aYj.prototype={

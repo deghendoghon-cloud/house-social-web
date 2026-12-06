@@ -5,6 +5,7 @@ export { RoundedBoxGeometry };
 
 export const canvas = document.getElementById('c');
 export const hud = document.getElementById('hud');
+export const roomTip = document.getElementById('room-tip');
 export const errEl = document.getElementById('err');
 
 export const api = {};
@@ -31,6 +32,8 @@ export const state = {
   hoverRoomId: null,
   /** متن پیش‌فرض HUD بعد از ترک hover اتاق */
   defaultHud: '',
+  /** نمای پلان سالن: مدار محدود + دیوار مات */
+  planMode: false,
 };
 
 export const selectable = new Map();

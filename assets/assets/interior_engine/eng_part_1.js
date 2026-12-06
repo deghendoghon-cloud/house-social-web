@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import { api, state, canvas, hud, errEl, PALETTE, selectable, gltfLoader, gltfCache, activeTvVideos, activeTvTextures, _texCache, LONG_PRESS_MS } from './eng_state.js';
+import { api, state, canvas, hud, roomTip, errEl, PALETTE, selectable, gltfLoader, gltfCache, activeTvVideos, activeTvTextures, _texCache, LONG_PRESS_MS } from './eng_state.js';
 
 api.showError = function(msg) {
   if (errEl) {
@@ -13,6 +13,33 @@ api.showError = function(msg) {
 
 api.setHud = function(t) {
   if (hud) hud.textContent = t || '';
+}
+
+/** tooltip نام اتاق کنار نشانگر (نه گوشهٔ صفحه) */
+api.showRoomTip = function(text, clientX, clientY) {
+  if (!roomTip) return;
+  if (!text) {
+    roomTip.style.display = 'none';
+    roomTip.textContent = '';
+    roomTip.setAttribute('aria-hidden', 'true');
+    return;
+  }
+  roomTip.textContent = text;
+  roomTip.style.display = 'block';
+  roomTip.setAttribute('aria-hidden', 'false');
+  const pad = 8;
+  const w = roomTip.offsetWidth || 80;
+  const h = roomTip.offsetHeight || 28;
+  let x = clientX;
+  let y = clientY;
+  x = Math.max(pad + w / 2, Math.min(window.innerWidth - pad - w / 2, x));
+  y = Math.max(pad + h + 16, Math.min(window.innerHeight - pad, y));
+  roomTip.style.left = x + 'px';
+  roomTip.style.top = y + 'px';
+}
+
+api.hideRoomTip = function() {
+  api.showRoomTip('', 0, 0);
 }
 
 api.hexColor = function(hex, fallback = 0xcccccc) {

@@ -131,18 +131,28 @@ api.buildNode = function(node, parent) {
     obj.userData.meta = node.meta || {};
     selectable.set(node.id, obj);
   } else if (kind === 'roomShell') {
-    obj = api.wallMesh(node.w, node.h, node.d, node.colorHex || '#B3E5FC', {
-      round: 3,
-      opacity: 0.4,
-      transmission: 0.6,
+    const meta = node.meta || {};
+    const matte = !!(meta.matte || meta.planMode || state.planMode);
+    obj = api.wallMesh(node.w, node.h, node.d, node.colorHex || (matte ? '#D7CCC8' : '#B3E5FC'), {
+      round: matte ? 2 : 3,
+      opacity: matte ? 0.94 : 0.4,
+      transmission: matte ? 0.04 : 0.6,
+      depthWrite: matte ? true : false,
     });
+    // متریال مات‌تر در پلان
+    if (matte && obj && obj.material) {
+      const m = obj.material;
+      if (m.roughness != null) m.roughness = 0.55;
+      if (m.clearcoat != null) m.clearcoat = 0.08;
+      if (m.metalness != null) m.metalness = 0.02;
+    }
     obj.position.set(node.x, node.y, node.z);
     obj.userData.selectable = true;
     obj.userData.nodeId = node.id;
     obj.userData.sourceId = node.sourceId;
     obj.userData.name = node.name || node.id;
     obj.userData.kind = 'roomShell';
-    obj.userData.meta = node.meta || {};
+    obj.userData.meta = meta;
     selectable.set(node.id, obj);
   } else if (kind === 'furniture' || kind === 'content') {
     obj = api.buildFurniture(node);
@@ -165,12 +175,15 @@ api.buildNode = function(node, parent) {
 
 api.applyTopDownCamera = function(data) {
   const cam = data.camera || {};
-  // مرکز هدف: از state.camera یا وسط صحنه
+  const planMode = !!(cam.planMode || data.planMode);
+  state.planMode = planMode;
+  api.hideRoomTip();
+  state.hoverRoomId = null;
+
   let tx = cam.targetX;
   let ty = cam.targetY != null ? cam.targetY : 10;
   let tz = cam.targetZ;
   if (tx == null || tz == null) {
-    // محاسبه از گره‌های کف
     tx = (data.width || 400) / 2;
     tz = (data.depth || 400) / 2;
   }
@@ -180,37 +193,63 @@ api.applyTopDownCamera = function(data) {
   const W = data.width || 400;
   const D = data.depth || 400;
   const span = Math.max(W, D);
-  // فاصلهٔ مناسب با نسبت تصویر واقعی کانواس تا کل سالن/اتاق در فریم باشد
   const aspect = (state.camera && state.camera.aspect) ? state.camera.aspect : (canvas.clientWidth / Math.max(1, canvas.clientHeight));
   const fov = ((state.camera && state.camera.fov) ? state.camera.fov : 42) * Math.PI / 180;
   const halfFov = fov / 2;
-  const fitPad = 1.22; // حاشیهٔ کمی دور صحنه
+  const fitPad = planMode ? 1.15 : 1.22;
   const distForDepth = (D * 0.5 * fitPad) / Math.tan(halfFov);
   const distForWidth = (W * 0.5 * fitPad) / (Math.tan(halfFov) * Math.max(0.35, aspect));
   const fitDist = Math.max(distForDepth, distForWidth, span * 0.55);
   const dist = cam.distance != null ? Math.max(cam.distance, fitDist * 0.85) : fitDist;
   state.controls.minDistance = cam.minDistance != null ? cam.minDistance : Math.min(span * 0.35, fitDist * 0.45);
   state.controls.maxDistance = cam.maxDistance != null ? cam.maxDistance : Math.max(span * 3.5, fitDist * 2.2);
-  state.controls.minPolarAngle = cam.minPolar != null ? cam.minPolar : 0.12;
-  state.controls.maxPolarAngle = cam.maxPolar != null ? cam.maxPolar : 1.05;
-  state.controls.minAzimuthAngle = -Infinity;
-  state.controls.maxAzimuthAngle = Infinity;
+
+  if (planMode) {
+    // پلان سالن: نزدیک عمود از بالا، چرخش محدود و آرام
+    state.controls.minPolarAngle = cam.minPolar != null ? cam.minPolar : 0.08;
+    state.controls.maxPolarAngle = cam.maxPolar != null ? cam.maxPolar : 0.42;
+    const azMin = cam.minAzimuth != null ? cam.minAzimuth : -0.55;
+    const azMax = cam.maxAzimuth != null ? cam.maxAzimuth : 0.55;
+    state.controls.minAzimuthAngle = azMin;
+    state.controls.maxAzimuthAngle = azMax;
+    state.controls.rotateSpeed = 0.28;
+    state.controls.panSpeed = 0.55;
+    state.controls.zoomSpeed = 0.85;
+  } else {
+    state.controls.minPolarAngle = cam.minPolar != null ? cam.minPolar : 0.12;
+    state.controls.maxPolarAngle = cam.maxPolar != null ? cam.maxPolar : 1.05;
+    state.controls.minAzimuthAngle = cam.minAzimuth != null ? cam.minAzimuth : -Infinity;
+    state.controls.maxAzimuthAngle = cam.maxAzimuth != null ? cam.maxAzimuth : Infinity;
+    state.controls.rotateSpeed = 0.45;
+    state.controls.panSpeed = 0.5;
+    state.controls.zoomSpeed = 0.9;
+  }
   state.controls.enablePan = true;
   state.controls.screenSpacePanning = true;
-  state.controls.panSpeed = 0.5;
-  state.controls.rotateSpeed = 0.45;
-  state.controls.zoomSpeed = 0.9;
   state.controls.enableDamping = true;
   state.controls.dampingFactor = 0.1;
 
-  // از بالا
-  state.camera.position.set(target.x, target.y + dist, target.z + 0.5);
+  // شروع از بالا (کمی offset تا orbit قفل نشود)
+  const polar0 = planMode ? Math.min(0.22, state.controls.maxPolarAngle) : 0.35;
+  const elev = Math.cos(polar0);
+  const ring = Math.sin(polar0);
+  state.camera.position.set(
+    target.x + dist * ring * 0.15,
+    target.y + dist * elev,
+    target.z + dist * ring
+  );
   state.controls.update();
 }
 
 api.buildScene = function(data) {
   if (!state.scene || !state.camera || !state.controls) return;
   api.disposeTvMedia();
+
+  // قبل از ساخت نودها تا دیوارهای سالن مات ساخته شوند
+  const cam0 = data.camera || {};
+  state.planMode = !!(cam0.planMode || data.planMode);
+  api.hideRoomTip();
+  state.hoverRoomId = null;
 
   // ابعاد واقعی اتاق برای snap در/پنجره
   window.__interiorRoomW = data.width || 400;

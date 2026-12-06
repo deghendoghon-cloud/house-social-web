@@ -13,6 +13,34 @@
       background: rgba(0,0,0,0.45); padding: 6px 10px; border-radius: 8px; pointer-events: none;
       max-width: 70%;
     }
+    #room-tip {
+      position: absolute;
+      display: none;
+      z-index: 20;
+      pointer-events: none;
+      transform: translate(-50%, calc(-100% - 12px));
+      background: rgba(20, 24, 30, 0.92);
+      color: #f5f5f5;
+      font: 600 13px/1.35 "Segoe UI", Tahoma, sans-serif;
+      padding: 6px 12px;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+      white-space: nowrap;
+      max-width: 70vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    #room-tip::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      margin-left: -6px;
+      border: 6px solid transparent;
+      border-top-color: rgba(20, 24, 30, 0.92);
+      border-bottom-width: 0;
+    }
     #err {
       position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
       background: #222; color: #f88; font: 14px sans-serif; padding: 24px; text-align: center;
@@ -22,6 +50,7 @@
 <body>
   <canvas id="c"></canvas>
   <div id="hud">در حال بارگذاری…</div>
+  <div id="room-tip" aria-hidden="true"></div>
   <div id="err"></div>
   <script type="importmap">
   {
@@ -31,6 +60,6 @@
     }
   }
   </script>
-  <script type="module" src="engine.js?v=76"></script>
+  <script type="module" src="engine.js?v=95"></script>
 </body>
 </html>
