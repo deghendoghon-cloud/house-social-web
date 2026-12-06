@@ -38928,7 +38928,7 @@ k=s.ch
 f.k(0,"systemKey",k)
 b4.push(new A.lV("room_floor_"+h,B.vj,g,h,n,3,l,0,p,3,o,j,a6,a6,f,B.cb))
 f=c5.h(0,h)
-c=A.D(["isRoom",!0,"hoverLabel",g,"accessLevel",e,"itemCount",J.aK(f==null?B.vF:f),"systemKey",k,"matte",!0,"planMode",!0],b8,b9)
+c=A.D(["isRoom",!0,"hoverLabel",g,"accessLevel",e,"itemCount",J.aK(f==null?B.vF:f),"systemKey",k],b8,b9)
 k=m+o-3
 b4.push(new A.lV("room_w_n_"+h,B.lf,g,h,n,140,k,0,p,280,6,i,a6,a6,A.bu(c,b8,b9),B.cb))
 m+=3
@@ -38989,7 +38989,7 @@ k=a2.b
 if(k===a2)A.Z(A.kk(a2.a))
 b4.push(new A.lV("room_door_"+h,B.Fu,"\u062f\u0631 "+g,h,r,100.8,m,0,k,201.6,s,"#90CAF9",a6,a6,A.D(["opening",!0,"kind","door","side",a,"isRoomDoor",!0,"frameColorHex","#B0BEC5","openable",!0],b8,b9),B.cb))}for(b1=c2.length,a4=0;a4<c2.length;c2.length===b1||(0,A.F)(c2),++a4){a5=c2[a4]
 b8=c7.h(0,a5.a)
-b4.push(A.c8I(a5,c4,b3,b2,b8))}return new A.UK("hall","\u0633\u0627\u0644\u0646",b2,b3,280,b7,"#B3E5FC",a6,b4,new A.aeW(b5,10,b6,1050,280,2000,0.08,0.42,-0.55,0.55,!1,!0),c8)},
+b4.push(A.c8I(a5,c4,b3,b2,b8))}return new A.UK("hall","\u0633\u0627\u0644\u0646",b2,b3,280,b7,"#B3E5FC",a6,b4,new A.aeW(b5,10,b6,1050,250,2200,0.12,0.88,-3.1416,3.1416,!1,!0),c8)},
 c8J(a1,a2,a3,a4,a5,a6){var s,r,q,p,o,n,m,l,k=a1.b,j=k==="door",i=a1.c,h=i==="n"||i==="s"?a3:a2,g=a1.e,f=g/2/h,e=B.c.ao(a1.d,f+0.02,1-f-0.02),d=e*h,c=A.c6(),b=A.c6(),a=A.c6(),a0=A.c6()
 switch(i){case"n":c.seZ(a4+d)
 b.seZ(a5+a2+a6/2-1.5)
