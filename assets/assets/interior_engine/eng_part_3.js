@@ -213,37 +213,41 @@ api.buildFurniture = function(node) {
     pillow.position.set(0, H * 0.62, -D * 0.28);
     g.add(pillow);
   } else if (kind === 'sofa') {
+    // footprint کامل W×D تا با چیدمان ۲د (چسبیده به دیوار) یکی باشد؛ پشتی روی لبهٔ -Z
     const fab = api.makeFabricTexture(
       '#' + (typeof c === 'number' ? c.toString(16).padStart(6, '0') : '6d4c41')
     );
-    const seat = api.boxMesh(W, H * 0.28, D * 0.78, c, {
+    const backD = Math.max(6, D * 0.14);
+    const seatD = Math.max(8, D - backD);
+    const seat = api.boxMesh(W, H * 0.28, seatD, c, {
       round: 7,
       edges: false,
       map: fab,
       roughness: 0.88,
     });
-    seat.position.y = H * 0.28;
+    seat.position.set(0, H * 0.28, backD / 2);
     g.add(seat);
-    const back = api.boxMesh(W, H * 0.55, D * 0.16, c, {
+    const back = api.boxMesh(W, H * 0.55, backD, c, {
       round: 6,
       edges: false,
       map: fab,
       roughness: 0.88,
     });
-    back.position.set(0, H * 0.62, -D * 0.38);
+    back.position.set(0, H * 0.62, -D / 2 + backD / 2);
     g.add(back);
-    const armL = api.boxMesh(W * 0.1, H * 0.4, D * 0.72, c, { round: 5, edges: false, map: fab });
+    const armD = Math.max(8, D * 0.92);
+    const armL = api.boxMesh(W * 0.1, H * 0.4, armD, c, { round: 5, edges: false, map: fab });
     armL.position.set(-W * 0.45, H * 0.4, 0);
     g.add(armL);
-    const armR = api.boxMesh(W * 0.1, H * 0.4, D * 0.72, c, { round: 5, edges: false, map: fab });
+    const armR = api.boxMesh(W * 0.1, H * 0.4, armD, c, { round: 5, edges: false, map: fab });
     armR.position.set(W * 0.45, H * 0.4, 0);
     g.add(armR);
   } else if (kind === 'chair') {
-    const seat = api.boxMesh(W, H * 0.1, D, c);
-    seat.position.y = H * 0.42;
+    const seat = api.boxMesh(W, H * 0.1, D * 0.9, c);
+    seat.position.set(0, H * 0.42, D * 0.02);
     g.add(seat);
-    const back = api.boxMesh(W, H * 0.42, D * 0.12, c);
-    back.position.set(0, H * 0.72, -D * 0.4);
+    const back = api.boxMesh(W, H * 0.42, Math.max(4, D * 0.12), c);
+    back.position.set(0, H * 0.72, -D / 2 + D * 0.06);
     g.add(back);
     for (const [sx, sz] of [
       [-0.35, -0.35],

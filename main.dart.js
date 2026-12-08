@@ -39248,42 +39248,42 @@ c9b(a,a0,a1,a2,a3){var s,r,q,p,o,n,m,l,k,j=a.d,i=B.jS.n(0,j),h=a.h_(a0),g=B.c.al
 if(j==="photo"||j==="poster"||j==="painting"||j==="picture"||j==="photo_frame")return A.cva(c,b,a,e,a1,a2)
 s=i?B.Fy:B.ajB
 r=0
-switch(j){case"bed":q=d*0.85
-p=e
+switch(j){case"bed":q=e
+p=d
 o=84
 break
-case"table":case"desk":q=d*0.7
-p=e
+case"table":case"desk":q=e
+p=d
 o=140
 break
-case"cabinet":case"wardrobe":case"bookshelf":case"shelf":case"fridge":q=B.c.al(d*0.35,28,80)
-p=e
+case"cabinet":case"wardrobe":case"bookshelf":case"shelf":case"fridge":p=B.c.al(d,28,d)
+q=e
 o=224
 break
-case"sofa":q=d*0.75
-p=e
+case"sofa":q=e
+p=d
 o=125.99999999999999
 break
-case"chair":q=d*0.7
-p=B.c.al(e,40,90)
+case"chair":q=e
+p=d
 o=117.6
 break
-case"tv":p=e
+case"tv":q=e
 o=78.4
-q=8
+p=8
 r=112
 break
-case"tv_stand":q=d*0.4
-p=e
+case"tv_stand":q=e
+p=d
 o=61.6
 break
-case"plant":q=e*0.5
-p=q
+case"plant":p=B.c.al(d*0.7,16,d)
+q=B.c.al(e*0.7,16,e)
 o=98
 break
 default:if(B.aO9.n(0,j)){o=8
-q=6}else{q=d*0.55
-o=80}p=e}n=B.b.a0(a.cx,360)
+p=6}else{p=d
+o=80}q=e}n=B.b.a0(a.cx,360)
 m=a.ch
 if(m==null){A:{if("bed"===j){l="#E8E0D5"
 break A}if("sofa"===j){l="#6D4C41"
@@ -39305,11 +39305,11 @@ k.k(0,"baseY",r)
 k.k(0,"seatRatio",j==="sofa"||j==="chair"?0.3:null)
 if(A.c8k(j)!=null)k.k(0,"modelUrl",A.c8k(j))
 k.k(0,"modelScale",1)
-k.k(0,"fitW",p)
+k.k(0,"fitW",q)
 k.k(0,"fitH",o)
-k.k(0,"fitD",q)
+k.k(0,"fitD",p)
 if(a3!=null)k.N(0,a3)
-return A.rc(B.cb,m,q,o,"item_"+l,s,k,null,a.e,n*3.141592653589793/180,l,null,p,c,r+o/2,b)},
+return A.rc(B.cb,m,p,o,"item_"+l,s,k,null,a.e,n*3.141592653589793/180,l,null,q,c,r+o/2,b)},
 cva(a,b,c,d,a0,a1){var s,r,q,p,o,n,m,l,k,j,i=Math.abs(a0-b),h=Math.abs(b),g=Math.abs(a),f=B.d.mk(A.c([i,h,g,Math.abs(a1-a)],t.u),new A.aYI()),e=B.c.al(d,40,180)
 if(f===i){s=a0-2
 r=a
