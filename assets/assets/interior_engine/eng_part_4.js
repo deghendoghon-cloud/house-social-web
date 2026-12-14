@@ -245,6 +245,7 @@ api.buildScene = function(data) {
   // planMode فقط برای tooltip نام اتاق در سالن
   const cam0 = data.camera || {};
   state.planMode = !!(cam0.planMode || data.planMode);
+  state.labels = data.labels || { enabled: true, color: '#FFFFFF', fontSize: 24 };
   api.hideRoomTip();
   state.hoverRoomId = null;
 

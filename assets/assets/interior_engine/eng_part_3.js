@@ -180,6 +180,62 @@ api.buildWindow = function(node) {
   return g;
 }
 
+
+/** برچسب نام روی جلوی کمد/قفسه */
+api.attachItemLabel = function(g, node, W, H, D) {
+  const cfg = state.labels || {};
+  if (cfg.enabled === false) return;
+  const kinds = cfg.kinds || ['cabinet', 'wardrobe', 'bookshelf', 'shelf', 'fridge'];
+  const kind = (node.meta && node.meta.kindKey) || '';
+  if (kinds.indexOf(kind) < 0) return;
+  const name = (node.name || '').trim();
+  if (!name) return;
+
+  const fontSize = Math.max(14, Math.min(40, cfg.fontSize || 24));
+  const color = cfg.color || '#FFFFFF';
+  const canvas = document.createElement('canvas');
+  const pad = 16;
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold ' + fontSize + 'px Tahoma, "Segoe UI", sans-serif';
+  const tw = Math.ceil(ctx.measureText(name).width);
+  canvas.width = Math.max(64, tw + pad * 2);
+  canvas.height = fontSize + pad * 2;
+  ctx.font = 'bold ' + fontSize + 'px Tahoma, "Segoe UI", sans-serif';
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  const rr = 10;
+  const w = canvas.width, h = canvas.height;
+  ctx.beginPath();
+  ctx.moveTo(rr, 0);
+  ctx.arcTo(w, 0, w, h, rr);
+  ctx.arcTo(w, h, 0, h, rr);
+  ctx.arcTo(0, h, 0, 0, rr);
+  ctx.arcTo(0, 0, w, 0, rr);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, w / 2, h / 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  const aspect = canvas.width / canvas.height;
+  const planeH = Math.min(H * 0.22, 36);
+  const planeW = Math.min(W * 0.92, planeH * aspect);
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mat);
+  // جلوی کمد (+Z local) کمی بیرون از سطح
+  mesh.position.set(0, H * 0.55, D / 2 + 1.5);
+  mesh.userData.__procedural = true;
+  mesh.userData.__itemLabel = true;
+  g.add(mesh);
+};
+
 /** مبلمان ترکیبی بر اساس kindKey */
 api.buildFurniture = function(node) {
   const kind = (node.meta && node.meta.kindKey) || '';
@@ -377,6 +433,7 @@ api.buildFurniture = function(node) {
   if (kind === 'tv' || kindKey === 'tv' || kindKey === 'television') {
     api.attachTvScreen(g, node);
   }
+  try { api.attachItemLabel(g, node, W, H, D); } catch (e) { /* label optional */ }
   selectable.set(node.id, g);
   return g;
 }
