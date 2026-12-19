@@ -65,11 +65,30 @@ window.InteriorEngine = {
   },
   setQuality(level) {
     if (!state.renderer) return;
+    state.qualityLevel = level || 'normal';
     const pr =
       level === 'low'
         ? 1
         : Math.min(window.devicePixelRatio || 1, level === 'high' ? 2 : 1.5);
     state.renderer.setPixelRatio(pr);
+    // اندروید/low: سایه و antialias سبک‌تر
+    if (level === 'low') {
+      state.renderer.shadowMap.enabled = false;
+      if (state.roomRoot) {
+        state.roomRoot.traverse((ch) => {
+          if (ch.isLight && ch.castShadow) ch.castShadow = false;
+          if (ch.isMesh) {
+            ch.castShadow = false;
+            ch.receiveShadow = false;
+          }
+        });
+      }
+    } else {
+      state.renderer.shadowMap.enabled = true;
+    }
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    state.renderer.setSize(w, h, false);
   },
   setEditMode(enabled) {
     state.editMode = !!enabled;
