@@ -236,6 +236,11 @@ api.applyTopDownCamera = function(data) {
     target.y + dist * elev,
     target.z + dist * ring
   );
+  // اطمینان از فعال بودن orbit در حالت topDown
+  state.controls.enabled = true;
+  state.controls.enablePan = true;
+  state.controls.enableZoom = true;
+  state.controls.enableRotate = true;
   state.controls.update();
 }
 

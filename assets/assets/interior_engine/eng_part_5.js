@@ -100,6 +100,23 @@ api.init = function() {
       if (!ndc) return;
       state.pointerDownPos = { x: ndc.clientX, y: ndc.clientY };
       clearLongPress();
+
+      // حالت eye: شروع نگاه (look) — Orbit خاموش است؛ بدون این بلوک دوربین قفل می‌ماند
+      if (state.fp && state.fp.enabled && !state.editMode) {
+        const t = ev.target;
+        if (t && (t.id === 'walk-pad' || t.id === 'walk-knob' ||
+            (t.closest && t.closest('#walk-pad')))) {
+          return;
+        }
+        state.fp.looking = true;
+        state.fp.lookPointerId = ev.pointerId;
+        state.fp.lastLookX = ndc.clientX;
+        state.fp.lastLookY = ndc.clientY;
+        state.fp.movedLook = false;
+        try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+        // long-press انتخاب همچنان بعداً تنظیم می‌شود
+      }
+
       // نگه‌داشتن ۵ ثانیه روی دیوار → انتخاب رنگ
       const hit = pickSelectable(ndc);
       if (hit && (hit.userData.kind === 'wall' || hit.userData.kind === 'roomShell'
@@ -463,12 +480,34 @@ api.init = function() {
       state.renderer.setSize(w, h, false);
     });
 
-    function loop() {
+    function loop(now) {
       requestAnimationFrame(loop);
-      if (state.controls) state.controls.update();
-      if (state.renderer && state.scene && state.camera) state.renderer.render(state.scene, state.camera);
+      if (state.fp && state.fp.enabled && !state.editMode) {
+        api.fpTick(now || performance.now());
+      } else if (state.controls && state.controls.enabled) {
+        state.controls.update();
+      }
+      if (state.renderer && state.scene && state.camera) {
+        state.renderer.render(state.scene, state.camera);
+      }
     }
-    loop();
+    loop(performance.now());
+
+    // کیبورد برای walk در حالت eye
+    window.addEventListener('keydown', (ev) => {
+      if (!state.fp || !state.fp.enabled || state.editMode) return;
+      state.fp.keys[ev.code] = true;
+      if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(ev.code)) {
+        ev.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (ev) => {
+      if (!state.fp) return;
+      state.fp.keys[ev.code] = false;
+    });
+    window.addEventListener('blur', () => {
+      if (state.fp) state.fp.keys = Object.create(null);
+    });
 
     api.setHud('آماده');
     api.postToFlutter({ type: 'engine_ready' });
