@@ -110,6 +110,10 @@ api.buildNode = function(node, parent) {
     obj.userData.name = node.name || node.id;
     obj.userData.kind = 'wall';
     obj.userData.side = (node.meta && node.meta.side) || null;
+    obj.userData._w = node.w;
+    obj.userData._d = node.d;
+    obj.userData.layoutW = node.w;
+    obj.userData.layoutH = node.d;
     selectable.set(node.id, obj);
   } else if (kind === 'door') {
     obj = api.buildDoor(node);
@@ -154,6 +158,10 @@ api.buildNode = function(node, parent) {
     obj.userData.name = node.name || node.id;
     obj.userData.kind = 'roomShell';
     obj.userData.meta = meta;
+    obj.userData._w = node.w;
+    obj.userData._d = node.d;
+    obj.userData.layoutW = node.w;
+    obj.userData.layoutH = node.d;
     selectable.set(node.id, obj);
   } else if (kind === 'furniture' || kind === 'content') {
     obj = api.buildFurniture(node);
@@ -316,18 +324,27 @@ api._fpShowPad = function(show) {
 
 api._fpCollectSolids = function() {
   const boxes = [];
+  const pad = 4;
   for (const obj of selectable.values()) {
     const m = obj.userData || {};
-    // فقط مبلمان/اتاق سالن به‌عنوان مانع سخت
-    if (m.kind !== 'furniture' && m.kind !== 'room' && m.kind !== 'roomShell') continue;
-    const lw = m.layoutW || m._w || 80;
-    const lh = m.layoutH || m._d || 56;
-    boxes.push({
-      minX: obj.position.x - lw / 2,
-      maxX: obj.position.x + lw / 2,
-      minZ: obj.position.z - lh / 2,
-      maxZ: obj.position.z + lh / 2,
-    });
+    if (m.kind !== 'furniture' && m.kind !== 'room' && m.kind !== 'roomShell' && m.kind !== 'wall') continue;
+    let minX, maxX, minZ, maxZ;
+    const lw = m._w != null ? m._w : m.layoutW;
+    const ld = m._d != null ? m._d : m.layoutH;
+    if (lw != null && ld != null && isFinite(lw) && isFinite(ld) && lw > 0 && ld > 0) {
+      minX = obj.position.x - lw / 2;
+      maxX = obj.position.x + lw / 2;
+      minZ = obj.position.z - ld / 2;
+      maxZ = obj.position.z + ld / 2;
+    } else {
+      try {
+        const box = new THREE.Box3().setFromObject(obj);
+        if (box.isEmpty()) continue;
+        minX = box.min.x; maxX = box.max.x;
+        minZ = box.min.z; maxZ = box.max.z;
+      } catch (_) { continue; }
+    }
+    boxes.push({ minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad });
   }
   return boxes;
 };
@@ -618,3 +635,22 @@ api.buildScene = function(data) {
   api.postToFlutter({ type: 'state.ready', roomId: data.roomId || data.hallId, cameraMode: state.cameraMode });
 }
 
+
+
+api.projectSystemKey = function(systemKey) {
+  if (!systemKey || !state.camera) return null;
+  let found = null;
+  for (const obj of selectable.values()) {
+    const meta = (obj.userData && obj.userData.meta) || {};
+    const sk = (obj.userData && obj.userData.systemKey) || meta.systemKey || null;
+    if (sk === systemKey) { found = obj; break; }
+  }
+  if (!found) return null;
+  const v = new THREE.Vector3();
+  found.getWorldPosition(v);
+  v.y += 40;
+  v.project(state.camera);
+  const w = state.renderer && state.renderer.domElement ? state.renderer.domElement.clientWidth : window.innerWidth;
+  const h = state.renderer && state.renderer.domElement ? state.renderer.domElement.clientHeight : window.innerHeight;
+  return { systemKey, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, visible: v.z > -1 && v.z < 1 };
+};

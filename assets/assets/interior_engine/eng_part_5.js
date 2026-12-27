@@ -305,12 +305,14 @@ api.init = function() {
               if (hit) {
                 api.selectNode(hit.userData.nodeId);
                 const meta = hit.userData.meta || {};
+                const sk = hit.userData.systemKey || meta.systemKey || null;
                 api.postToFlutter({
                   type: 'select',
                   nodeId: hit.userData.nodeId,
                   sourceId: hit.userData.sourceId,
                   name: hit.userData.name,
                   kind: hit.userData.kind,
+                  systemKey: sk,
                   meta,
                 });
               }

@@ -414,6 +414,10 @@ api.buildFurniture = function(node) {
   g.userData.kind = node.kind;
   g.userData.layoutW = (node.meta && node.meta.layoutW) || node.w || 80;
   g.userData.layoutH = (node.meta && node.meta.layoutH) || node.d || 56;
+  g.userData._w = g.userData.layoutW;
+  g.userData._d = g.userData.layoutH;
+  if (node.meta && node.meta.systemKey) g.userData.systemKey = node.meta.systemKey;
+  if (node.meta) g.userData.meta = node.meta;
   if (node.meta && node.meta.modelUrl) {
     const fit = {
       w: node.meta.fitW || node.w,

@@ -138,6 +138,11 @@ window.InteriorEngine = {
   clearHighlight() {
     api.clearHighlight && api.clearHighlight();
   },
+  projectSystemKey(systemKey) {
+    const pos = api.projectSystemKey && api.projectSystemKey(systemKey);
+    if (pos) api.postToFlutter({ type: 'systemKeyScreenPos', systemKey: pos.systemKey, x: pos.x, y: pos.y, visible: pos.visible });
+    return pos;
+  },
   setCameraMode(mode) {
     const m = mode === 'eye' ? 'eye' : 'topDown';
     state.cameraMode = m;
@@ -187,5 +192,7 @@ window.addEventListener('message', (ev) => {
     window.InteriorEngine.highlightSystemKey(msg.systemKey || '');
   } else if (msg.type === 'clearHighlight') {
     window.InteriorEngine.clearHighlight();
+  } else if (msg.type === 'projectSystemKey') {
+    window.InteriorEngine.projectSystemKey(msg.systemKey || '');
   }
 });
