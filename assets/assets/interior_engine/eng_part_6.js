@@ -94,14 +94,33 @@ window.InteriorEngine = {
     state.editMode = !!enabled;
     state.dragTarget = null;
     state.pinchResize = null;
-    if (state.controls) state.controls.enabled = true;
-    const modeLabel = state.cameraMode === 'eye' ? 'نگاه انسان' : 'از بالا';
-    api.setHud(
-      state.editMode
-        ? 'حالت جابه‌جایی: وسیله را بکشید و رها کنید'
-        : (state.lastSceneKey && (modeLabel + ' · بکشید برای چرخش · نگه‌داشتن دیوار برای رنگ')) ||
-            'آماده'
-    );
+    if (state.editMode) {
+      // ویرایش: orbit از بالا راحت‌تر است
+      if (state.fp) {
+        state.fp.looking = false;
+        state.fp.stickX = 0;
+        state.fp.stickY = 0;
+        state.fp.keys = Object.create(null);
+      }
+      api._fpShowPad && api._fpShowPad(false);
+      if (state.cameraMode === 'eye' && state.lastSceneData) {
+        // موقتاً به top-down برای چیدمان
+        api.disableEyeCamera(state.lastSceneData);
+        api.applyTopDownCamera(state.lastSceneData);
+        api.setCeilingVisible(false);
+      } else if (state.controls) {
+        state.controls.enabled = true;
+      }
+      api.setHud('حالت جابه‌جایی: وسیله را بکشید و رها کنید');
+    } else {
+      if (state.cameraMode === 'eye' && state.lastSceneData) {
+        api.applyEyeCamera(state.lastSceneData);
+        api.setHud((state.lastSceneData.name || 'فضا') + ' · نگاه انسان · بکشید=نگاه · WASD/جوی‌استیک=حرکت');
+      } else {
+        if (state.controls) state.controls.enabled = true;
+        api.setHud((state.lastSceneKey && 'از بالا · بکشید برای چرخش · نگه‌داشتن دیوار برای رنگ') || 'آماده');
+      }
+    }
   },
   setWallColor(nodeId, colorHex) {
     const obj = selectable.get(nodeId);
@@ -117,11 +136,15 @@ window.InteriorEngine = {
     const m = mode === 'eye' ? 'eye' : 'topDown';
     state.cameraMode = m;
     api.applyCameraMode(state.lastSceneData);
-    const label = m === 'eye' ? 'نگاه انسان' : 'از بالا';
     const name = (state.lastSceneData && state.lastSceneData.name) || 'فضا';
-    const hud = state.editMode
-      ? 'حالت جابه‌جایی: وسیله را بکشید و رها کنید'
-      : name + ' · ' + label + ' · بکشید برای چرخش';
+    let hud;
+    if (state.editMode) {
+      hud = 'حالت جابه‌جایی: وسیله را بکشید و رها کنید';
+    } else if (m === 'eye') {
+      hud = name + ' · نگاه انسان · بکشید=نگاه · WASD/جوی‌استیک=حرکت';
+    } else {
+      hud = name + ' · از بالا · بکشید برای چرخش';
+    }
     state.defaultHud = hud;
     api.setHud(hud);
     api.postToFlutter({ type: 'cameraMode', mode: m });

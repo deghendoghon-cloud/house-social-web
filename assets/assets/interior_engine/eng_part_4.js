@@ -248,66 +248,268 @@ api.setCeilingVisible = function(vis) {
 };
 
 /**
- * دوربین ارتفاع چشم (قدم ۱): هنوز OrbitControls، ولی ارتفاع ≈ چشم انسان
- * و زاویه نزدیک افقی شبیه Minecraft. walk در قدم‌های بعد اضافه می‌شود.
+ * —— First-person (نگاه انسان + walk) ——
+ * OrbitControls در این حالت خاموش است؛ دوربین روی موقعیت بازیکن می‌ماند.
+ */
+api._fpEnsurePad = function() {
+  let pad = document.getElementById('walk-pad');
+  if (pad) return pad;
+  pad = document.createElement('div');
+  pad.id = 'walk-pad';
+  pad.innerHTML = '<div id="walk-knob"></div>';
+  Object.assign(pad.style, {
+    position: 'absolute', left: '16px', bottom: '56px', width: '110px', height: '110px',
+    borderRadius: '50%', background: 'rgba(0,0,0,0.35)', border: '2px solid rgba(255,255,255,0.25)',
+    touchAction: 'none', zIndex: '15', display: 'none',
+  });
+  const knob = pad.firstChild;
+  Object.assign(knob.style, {
+    position: 'absolute', left: '50%', top: '50%', width: '44px', height: '44px',
+    marginLeft: '-22px', marginTop: '-22px', borderRadius: '50%',
+    background: 'rgba(255,255,255,0.45)', pointerEvents: 'none',
+  });
+  document.body.appendChild(pad);
+
+  const setStick = (nx, ny) => {
+    const fp = state.fp;
+    fp.stickX = nx;
+    fp.stickY = ny;
+    const k = document.getElementById('walk-knob');
+    if (k) {
+      k.style.marginLeft = (nx * 32 - 22) + 'px';
+      k.style.marginTop = (ny * 32 - 22) + 'px';
+    }
+  };
+  const fromEv = (ev) => {
+    const r = pad.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const src = ev.changedTouches ? ev.changedTouches[0] : ev.touches ? ev.touches[0] : ev;
+    let dx = (src.clientX - cx) / (r.width / 2);
+    let dy = (src.clientY - cy) / (r.height / 2);
+    const len = Math.hypot(dx, dy) || 1;
+    if (len > 1) { dx /= len; dy /= len; }
+    setStick(dx, dy);
+  };
+  const end = () => setStick(0, 0);
+  pad.addEventListener('pointerdown', (ev) => { pad.setPointerCapture(ev.pointerId); fromEv(ev); ev.preventDefault(); ev.stopPropagation(); });
+  pad.addEventListener('pointermove', (ev) => { if (pad.hasPointerCapture(ev.pointerId)) fromEv(ev); ev.preventDefault(); });
+  pad.addEventListener('pointerup', end);
+  pad.addEventListener('pointercancel', end);
+  pad.addEventListener('pointerleave', end);
+  return pad;
+};
+
+api._fpShowPad = function(show) {
+  const pad = api._fpEnsurePad();
+  pad.style.display = show ? 'block' : 'none';
+  if (!show && state.fp) {
+    state.fp.stickX = 0;
+    state.fp.stickY = 0;
+  }
+};
+
+api._fpCollectSolids = function() {
+  const boxes = [];
+  for (const obj of selectable.values()) {
+    const m = obj.userData || {};
+    // فقط مبلمان/اتاق سالن به‌عنوان مانع سخت
+    if (m.kind !== 'furniture' && m.kind !== 'room' && m.kind !== 'roomShell') continue;
+    const lw = m.layoutW || m._w || 80;
+    const lh = m.layoutH || m._d || 56;
+    boxes.push({
+      minX: obj.position.x - lw / 2,
+      maxX: obj.position.x + lw / 2,
+      minZ: obj.position.z - lh / 2,
+      maxZ: obj.position.z + lh / 2,
+    });
+  }
+  return boxes;
+};
+
+api._fpCollides = function(x, z, radius) {
+  const data = state.lastSceneData || {};
+  const W = data.width || 400;
+  const D = data.depth || 400;
+  const margin = radius + 6;
+  // محدودهٔ داخلی فضا (دیوار بیرونی)
+  if (x < margin || z < margin || x > W - margin || z > D - margin) return true;
+  const boxes = api._fpCollectSolids();
+  for (const b of boxes) {
+    // دایره در برابر AABB
+    const cx = Math.max(b.minX, Math.min(x, b.maxX));
+    const cz = Math.max(b.minZ, Math.min(z, b.maxZ));
+    const dx = x - cx, dz = z - cz;
+    if (dx * dx + dz * dz < radius * radius) return true;
+  }
+  return false;
+};
+
+api._fpTryMove = function(nx, nz) {
+  const r = state.fp.radius;
+  // جداسازی محور برای سر خوردن کنار دیوار
+  if (!api._fpCollides(nx, state.fp.z, r)) state.fp.x = nx;
+  if (!api._fpCollides(state.fp.x, nz, r)) state.fp.z = nz;
+};
+
+api._fpFindSpawn = function(data) {
+  const W = (data && data.width) || 400;
+  const D = (data && data.depth) || 400;
+  const nodes = (data && data.nodes) || [];
+  const doors = nodes.filter((n) => n && n.kind === 'door');
+  const cx = W / 2, cz = D / 2;
+  if (doors.length) {
+    // نزدیک‌ترین در به لبهٔ جنوبی یا اولین در
+    const door = doors[0];
+    const dx = door.x != null ? door.x : cx;
+    const dz = door.z != null ? door.z : 20;
+    // کمی داخل‌تر به سمت مرکز
+    const inwardX = cx - dx;
+    const inwardZ = cz - dz;
+    const len = Math.hypot(inwardX, inwardZ) || 1;
+    const distIn = 55;
+    let x = dx + (inwardX / len) * distIn;
+    let z = dz + (inwardZ / len) * distIn;
+    x = Math.max(40, Math.min(W - 40, x));
+    z = Math.max(40, Math.min(D - 40, z));
+    // yaw به سمت مرکز
+    const yaw = Math.atan2(-(cx - x), -(cz - z));
+    return { x, z, yaw };
+  }
+  return { x: cx, z: Math.min(80, D * 0.2), yaw: 0 };
+};
+
+api._fpUpdateCamera = function() {
+  if (!state.camera || !state.fp.enabled) return;
+  const eyeY = state.eyeHeight != null ? state.eyeHeight : 175;
+  state.camera.position.set(state.fp.x, eyeY, state.fp.z);
+  // YXZ: pitch حول X، yaw حول Y — مثل بازی‌های FPS
+  state.camera.rotation.order = 'YXZ';
+  state.camera.rotation.y = state.fp.yaw;
+  state.camera.rotation.x = state.fp.pitch;
+  state.camera.rotation.z = 0;
+};
+
+api.fpTick = function(now) {
+  if (!state.fp.enabled || state.editMode) return;
+  const fp = state.fp;
+  if (!fp.lastT) fp.lastT = now;
+  const dt = Math.min(0.05, (now - fp.lastT) / 1000);
+  fp.lastT = now;
+
+  let mx = 0, mz = 0; // نسبت به نگاه: جلو/عقب/چپ/راست
+  if (fp.keys['KeyW'] || fp.keys['ArrowUp']) mz -= 1;
+  if (fp.keys['KeyS'] || fp.keys['ArrowDown']) mz += 1;
+  if (fp.keys['KeyA'] || fp.keys['ArrowLeft']) mx -= 1;
+  if (fp.keys['KeyD'] || fp.keys['ArrowRight']) mx += 1;
+  // جوی‌استیک: Y منفی = جلو
+  mx += fp.stickX;
+  mz += fp.stickY;
+
+  if (mx !== 0 || mz !== 0) {
+    const len = Math.hypot(mx, mz) || 1;
+    mx /= len; mz /= len;
+    const speed = fp.speed * (fp.keys['ShiftLeft'] || fp.keys['ShiftRight'] ? 1.65 : 1);
+    const sin = Math.sin(fp.yaw);
+    const cos = Math.cos(fp.yaw);
+    // Three.js: جلو در yaw = (-sin, 0, -cos)
+    const fx = -sin, fz = -cos;
+    const rx = cos, rz = -sin;
+    // mz منفی = جلو (W / جوی‌استیک بالا)
+    const moveX = (fx * (-mz) + rx * mx) * speed * dt;
+    const moveZ = (fz * (-mz) + rz * mx) * speed * dt;
+    api._fpTryMove(fp.x + moveX, fp.z + moveZ);
+  }
+  api._fpUpdateCamera();
+};
+
+api.fpLookDelta = function(dx, dy) {
+  if (!state.fp.enabled || state.editMode) return;
+  const fp = state.fp;
+  fp.yaw -= dx * fp.lookSens;
+  fp.pitch -= dy * fp.lookSens;
+  const maxP = fp.maxPitch;
+  if (fp.pitch > maxP) fp.pitch = maxP;
+  if (fp.pitch < -maxP) fp.pitch = -maxP;
+  api._fpUpdateCamera();
+};
+
+/**
+ * فعال‌سازی first-person در فضای فعلی
  */
 api.applyEyeCamera = function(data) {
   if (!state.camera || !state.controls) return;
-  const cam = (data && data.camera) || {};
-  const W = (data && data.width) || 400;
-  const D = (data && data.depth) || 400;
-  const eyeY = state.eyeHeight != null ? state.eyeHeight : 175;
+  const d = data || state.lastSceneData || {};
+  const W = d.width || 400;
+  const D = d.depth || 400;
 
-  let tx = cam.targetX;
-  let tz = cam.targetZ;
-  if (tx == null || tz == null) {
-    tx = W / 2;
-    tz = D / 2;
-  }
-  // نگاه افقی به مرکز فضا در ارتفاع چشم
-  const target = new THREE.Vector3(tx, eyeY, tz);
-  state.controls.target.copy(target);
+  // Orbit خاموش — دوربین دیگر حول مرکز نمی‌چرخد
+  state.controls.enabled = false;
+  state.controls.enablePan = false;
+  state.controls.enableZoom = false;
+  state.controls.enableRotate = false;
 
-  // FOV نزدیک Minecraft
   state.camera.fov = 70;
+  state.camera.near = 1;
+  state.camera.far = 8000;
   state.camera.updateProjectionMatrix();
 
-  const span = Math.max(W, D);
-  const aspect = state.camera.aspect || 1;
-  const halfFov = (70 * Math.PI / 180) / 2;
-  // فاصله نزدیک‌تر تا حس «داخل فضا»
-  const fitDist = Math.max(
-    (D * 0.42) / Math.tan(halfFov),
-    (W * 0.42) / (Math.tan(halfFov) * Math.max(0.35, aspect)),
-    span * 0.35
-  );
-  const dist = Math.min(Math.max(fitDist, 80), span * 1.1);
+  const spawn = api._fpFindSpawn(d);
+  // اگر قبلاً در همین صحنه بودیم، موقعیت را حفظ کن
+  const sameRoom = state.fp.enabled && state.lastSceneData &&
+    (state.lastSceneData.roomId || state.lastSceneData.hallId) === (d.roomId || d.hallId);
+  if (!sameRoom || !state.fp.enabled) {
+    state.fp.x = spawn.x;
+    state.fp.z = spawn.z;
+    state.fp.yaw = spawn.yaw;
+    state.fp.pitch = 0;
+  }
+  // اگر spawn داخل مانع بود، به مرکز برو
+  if (api._fpCollides(state.fp.x, state.fp.z, state.fp.radius)) {
+    state.fp.x = W / 2;
+    state.fp.z = D / 2;
+    if (api._fpCollides(state.fp.x, state.fp.z, state.fp.radius)) {
+      state.fp.x = Math.max(50, Math.min(W - 50, state.fp.x));
+      state.fp.z = Math.max(50, Math.min(D - 50, state.fp.z));
+    }
+  }
 
-  state.controls.minDistance = Math.min(60, dist * 0.35);
-  state.controls.maxDistance = Math.max(span * 1.8, dist * 1.6);
-  // polar از محور Y: π/2 ≈ افقی — کمی بالا/پایین مثل نگاه انسان
-  state.controls.minPolarAngle = 0.95;
-  state.controls.maxPolarAngle = 1.65;
-  state.controls.minAzimuthAngle = -Infinity;
-  state.controls.maxAzimuthAngle = Infinity;
-  state.controls.rotateSpeed = 0.55;
-  state.controls.panSpeed = 0.45;
-  state.controls.zoomSpeed = 0.85;
-  state.controls.enablePan = true;
-  state.controls.screenSpacePanning = true;
-  state.controls.enableDamping = true;
-  state.controls.dampingFactor = 0.12;
-
-  // شروع از ارتفاع چشم، کمی عقب‌تر از مرکز (نگاه به مرکز)
-  const polar0 = Math.PI / 2; // افقی
-  const az0 = 0.35; // کمی زاویه تا orbit قفل نشود
-  state.camera.position.set(
-    target.x + dist * Math.sin(polar0) * Math.sin(az0),
-    eyeY,
-    target.z + dist * Math.sin(polar0) * Math.cos(az0)
-  );
-  state.controls.update();
+  state.fp.enabled = true;
+  state.fp.lastT = 0;
+  state.fp.looking = false;
+  state.fp.stickX = 0;
+  state.fp.stickY = 0;
+  api._fpShowPad(true);
   api.setCeilingVisible(true);
+  api._fpUpdateCamera();
+
+  // نزدیک‌تر کردن fog برای حس فضا
+  if (state.scene && state.scene.fog) {
+    state.scene.fog.near = Math.max(W, D) * 0.8;
+    state.scene.fog.far = Math.max(W, D) * 3.5;
+  }
+};
+
+api.disableEyeCamera = function(data) {
+  state.fp.enabled = false;
+  state.fp.looking = false;
+  state.fp.keys = Object.create(null);
+  state.fp.stickX = 0;
+  state.fp.stickY = 0;
+  api._fpShowPad(false);
+  if (state.controls) {
+    state.controls.enabled = true;
+    state.controls.enablePan = true;
+    state.controls.enableZoom = true;
+    state.controls.enableRotate = true;
+  }
+  if (state.camera) {
+    state.camera.fov = 42;
+    state.camera.near = 2;
+    state.camera.rotation.order = 'XYZ';
+    state.camera.rotation.set(0, 0, 0);
+    state.camera.updateProjectionMatrix();
+  }
 };
 
 api.applyCameraMode = function(data) {
@@ -316,11 +518,7 @@ api.applyCameraMode = function(data) {
   if (state.cameraMode === 'eye') {
     api.applyEyeCamera(d);
   } else {
-    // بازگردانی FOV پیش‌فرض top-down
-    if (state.camera) {
-      state.camera.fov = 42;
-      state.camera.updateProjectionMatrix();
-    }
+    api.disableEyeCamera(d);
     api.applyTopDownCamera(d);
     api.setCeilingVisible(!!(d.camera && d.camera.showCeiling));
   }
@@ -404,8 +602,10 @@ api.buildScene = function(data) {
   state.lastSceneData = data;
   api.applyCameraMode(data);
 
-  const modeHint = state.cameraMode === 'eye' ? 'نگاه انسان' : 'از بالا';
-  const baseHud = (data.name || 'فضا') + ' · ' + modeHint + ' · بکشید برای چرخش · نگه‌داشتن دیوار ۵ثانیه = رنگ';
+  const modeHint = state.cameraMode === 'eye'
+    ? 'نگاه انسان · بکشید=نگاه · WASD/جوی‌استیک=حرکت'
+    : 'از بالا · بکشید برای چرخش · نگه‌داشتن دیوار ۵ثانیه = رنگ';
+  const baseHud = (data.name || 'فضا') + ' · ' + modeHint;
   state.defaultHud = baseHud;
   state.hoverRoomId = null;
   api.setHud(baseHud);

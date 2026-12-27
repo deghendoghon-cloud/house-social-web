@@ -40,6 +40,28 @@ export const state = {
   lastSceneData: null,
   /** ارتفاع چشم انسان (کمی پایین‌تر از بالای در = 210) */
   eyeHeight: 175,
+  /** حالت first-person (نگاه انسان + walk) */
+  fp: {
+    enabled: false,
+    x: 0,
+    z: 0,
+    yaw: 0,
+    pitch: 0,
+    keys: Object.create(null),
+    looking: false,
+    lookPointerId: null,
+    lastLookX: 0,
+    lastLookY: 0,
+    movedLook: false,
+    /** ورودی جوی‌استیک مجازی: -1..1 */
+    stickX: 0,
+    stickY: 0,
+    speed: 220,
+    radius: 28,
+    lookSens: 0.0045,
+    maxPitch: 1.15,
+    lastT: 0,
+  },
 };
 
 export const selectable = new Map();

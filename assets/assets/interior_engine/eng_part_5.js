@@ -220,6 +220,24 @@ api.init = function() {
     }
 
     function onPointerMove(ev) {
+      // نگاه first-person
+      if (state.fp && state.fp.enabled && state.fp.looking && !state.editMode) {
+        if (state.fp.lookPointerId == null || state.fp.lookPointerId === ev.pointerId) {
+          const ndc = eventToNDC(ev);
+          if (ndc) {
+            const dx = ndc.clientX - state.fp.lastLookX;
+            const dy = ndc.clientY - state.fp.lastLookY;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              state.fp.movedLook = true;
+              clearLongPress();
+              api.fpLookDelta(dx, dy);
+              state.fp.lastLookX = ndc.clientX;
+              state.fp.lastLookY = ndc.clientY;
+            }
+          }
+          return; // در حالت look، orbit/drag را اجرا نکن
+        }
+      }
       if (state.longPressTimer && state.pointerDownPos) {
         const ndc = eventToNDC(ev);
         if (ndc) {
@@ -255,6 +273,34 @@ api.init = function() {
 
     function onPointerUp(ev) {
       clearLongPress();
+      // پایان نگاه first-person
+      if (state.fp && state.fp.looking) {
+        if (state.fp.lookPointerId == null || state.fp.lookPointerId === ev.pointerId) {
+          const wasLook = state.fp.movedLook;
+          state.fp.looking = false;
+          state.fp.lookPointerId = null;
+          try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+          // ضربهٔ کوتاه بدون حرکت = انتخاب (مثل قبل)
+          if (!wasLook && !state.editMode) {
+            const ndc = eventToNDC(ev);
+            if (ndc) {
+              const hit = pickSelectable(ndc);
+              if (hit) {
+                api.selectNode(hit.userData.nodeId);
+                const meta = hit.userData.meta || {};
+                api.postToFlutter({
+                  type: 'select',
+                  nodeId: hit.userData.nodeId,
+                  sourceId: hit.userData.sourceId,
+                  name: hit.userData.name,
+                  kind: hit.userData.kind,
+                  meta,
+                });
+              }
+            }
+          }
+        }
+      }
       if (state.dragTarget && state.editMode) {
         const obj = state.dragTarget;
         const meta = obj.userData || {};
