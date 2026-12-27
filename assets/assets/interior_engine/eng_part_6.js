@@ -132,6 +132,12 @@ window.InteriorEngine = {
     this.setWallColor(nodeId, colorHex);
   },
   /** topDown | eye — قدم ۱: فقط زاویه/ارتفاع؛ walk در قدم‌های بعد */
+  highlightSystemKey(systemKey) {
+    api.highlightSystemKey && api.highlightSystemKey(systemKey);
+  },
+  clearHighlight() {
+    api.clearHighlight && api.clearHighlight();
+  },
   setCameraMode(mode) {
     const m = mode === 'eye' ? 'eye' : 'topDown';
     state.cameraMode = m;
@@ -177,5 +183,9 @@ window.addEventListener('message', (ev) => {
     window.InteriorEngine.setOpeningColor(msg.nodeId || '', msg.colorHex || '#90CAF9');
   } else if (msg.type === 'setCameraMode') {
     window.InteriorEngine.setCameraMode(msg.mode || 'topDown');
+  } else if (msg.type === 'highlightSystemKey') {
+    window.InteriorEngine.highlightSystemKey(msg.systemKey || '');
+  } else if (msg.type === 'clearHighlight') {
+    window.InteriorEngine.clearHighlight();
   }
 });

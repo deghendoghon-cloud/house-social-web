@@ -533,3 +533,37 @@ api.selectNode = function(id) {
   }
 }
 
+
+/** هایلایت درگاه OS برای tutorial تعاملی — بر اساس systemKey در userData/meta */
+api.highlightSystemKey = function(systemKey) {
+  if (!systemKey) {
+    api.selectNode(null);
+    return;
+  }
+  let found = null;
+  for (const [id, obj] of selectable.entries()) {
+    const meta = (obj.userData && obj.userData.meta) || {};
+    const sk = obj.userData.systemKey || meta.systemKey || null;
+    if (sk === systemKey) {
+      found = id;
+      break;
+    }
+  }
+  if (found) {
+    api.selectNode(found);
+    const m = selectable.get(found);
+    // emissive قوی‌تر برای tutorial
+    if (m) {
+      m.traverse((c) => {
+        if (c.material && c.material.emissive) c.material.emissive.setHex(0xff9800);
+      });
+    }
+    api.setHud('راهنما: ' + ((m && m.userData.name) || systemKey) + ' را لمس کنید');
+  } else {
+    api.setHud('درگاه «' + systemKey + '» در این فضا نیست');
+  }
+};
+
+api.clearHighlight = function() {
+  api.selectNode(null);
+};
