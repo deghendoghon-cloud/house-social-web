@@ -35,7 +35,7 @@ export const state = {
   /** نمای پلان سالن: مدار محدود + دیوار مات */
   planMode: false,
   /** topDown | eye — دو حالت دوربین (قدم ۱: orbit در هر دو؛ walk در قدم‌های بعد) */
-  cameraMode: 'topDown',
+  cameraMode: 'eye',
   /** آخرین داده صحنه برای تعویض دوربین بدون rebuild */
   lastSceneData: null,
   /** ارتفاع چشم انسان (کمی پایین‌تر از بالای در = 210) */

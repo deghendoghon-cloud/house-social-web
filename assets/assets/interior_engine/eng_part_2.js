@@ -51,7 +51,8 @@ api.attachTvScreen = function(group, node) {
     toneMapped: false,
   });
   const screen = new THREE.Mesh(geom, mat);
-  screen.position.set(0, 0, D * 0.55 + 1.2);
+  // هم‌مرکز با قاب (Y) و کمی جلوتر روی محور عمق — بدون جابه‌جایی پایین
+  screen.position.set(0, H / 2, Math.max(2, D * 0.28));
   screen.userData.tvScreen = true;
   screen.userData.sourceId = node.sourceId;
   screen.name = 'tv_screen';

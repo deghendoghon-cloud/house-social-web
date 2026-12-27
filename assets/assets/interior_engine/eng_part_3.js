@@ -316,12 +316,15 @@ api.buildFurniture = function(node) {
       g.add(leg);
     }
   } else if (kind === 'table' || kind === 'desk') {
-    const top = api.boxMesh(W, Math.max(4, H * 0.06), D, c, {
+    // پایه ۳۰٪ کوتاه‌تر از قبل (۰.۹۴ → ۰.۶۶)
+    const legH = H * 0.66;
+    const topT = Math.max(4, H * 0.06);
+    const top = api.boxMesh(W, topT, D, c, {
       round: 3,
       edges: false,
       roughness: 0.55,
     });
-    top.position.y = H * 0.97;
+    top.position.y = legH + topT / 2;
     g.add(top);
     for (const [sx, sz] of [
       [-0.4, -0.4],
@@ -329,12 +332,12 @@ api.buildFurniture = function(node) {
       [-0.4, 0.4],
       [0.4, 0.4],
     ]) {
-      const leg = api.boxMesh(W * 0.07, H * 0.94, W * 0.07, 0x4e342e, {
+      const leg = api.boxMesh(W * 0.07, legH, W * 0.07, 0x4e342e, {
         edges: false,
         round: 1.5,
         roughness: 0.6,
       });
-      leg.position.set(W * sx, H * 0.47, D * sz);
+      leg.position.set(W * sx, legH / 2, D * sz);
       g.add(leg);
     }
   } else if (
@@ -364,6 +367,7 @@ api.buildFurniture = function(node) {
     handle.position.set(W * 0.35, H * 0.5, D * 0.52);
     g.add(handle);
   } else if (kind === 'tv') {
+    // فقط قاب؛ صفحهٔ تصویر با attachTvScreen هم‌مرکز و نزدیک جلو
     const bezel = api.boxMesh(W, H, Math.max(5, D), 0x1a1a1a, {
       round: 3,
       edges: false,
@@ -372,14 +376,6 @@ api.buildFurniture = function(node) {
     });
     bezel.position.y = H / 2;
     g.add(bezel);
-    const screen = api.boxMesh(W * 0.92, H * 0.88, Math.max(3, D * 0.5), 0x1565c0, {
-      round: 2,
-      edges: false,
-      metalness: 0.2,
-      roughness: 0.25,
-    });
-    screen.position.y = H / 2;
-    g.add(screen);
   } else if (kind === 'tv_stand') {
     const body = api.boxMesh(W, H * 0.75, D, c);
     body.position.y = H * 0.38;
