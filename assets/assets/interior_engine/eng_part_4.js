@@ -95,6 +95,7 @@ api.buildNode = function(node, parent) {
       roughness: 0.95,
     });
     obj.position.set(node.x, node.y || 0, node.z);
+    obj.userData.kind = 'ceiling';
     obj.visible = !!(node.meta && node.meta.showCeiling);
   } else if (kind === 'wall') {
     obj = api.wallMesh(node.w, node.h, node.d, node.colorHex || '#B3E5FC', {
@@ -238,6 +239,93 @@ api.applyTopDownCamera = function(data) {
   state.controls.update();
 }
 
+/** سقف را بدون rebuild صحنه روشن/خاموش می‌کند */
+api.setCeilingVisible = function(vis) {
+  if (!state.roomRoot) return;
+  state.roomRoot.traverse((ch) => {
+    if (ch.userData && ch.userData.kind === 'ceiling') ch.visible = !!vis;
+  });
+};
+
+/**
+ * دوربین ارتفاع چشم (قدم ۱): هنوز OrbitControls، ولی ارتفاع ≈ چشم انسان
+ * و زاویه نزدیک افقی شبیه Minecraft. walk در قدم‌های بعد اضافه می‌شود.
+ */
+api.applyEyeCamera = function(data) {
+  if (!state.camera || !state.controls) return;
+  const cam = (data && data.camera) || {};
+  const W = (data && data.width) || 400;
+  const D = (data && data.depth) || 400;
+  const eyeY = state.eyeHeight != null ? state.eyeHeight : 175;
+
+  let tx = cam.targetX;
+  let tz = cam.targetZ;
+  if (tx == null || tz == null) {
+    tx = W / 2;
+    tz = D / 2;
+  }
+  // نگاه افقی به مرکز فضا در ارتفاع چشم
+  const target = new THREE.Vector3(tx, eyeY, tz);
+  state.controls.target.copy(target);
+
+  // FOV نزدیک Minecraft
+  state.camera.fov = 70;
+  state.camera.updateProjectionMatrix();
+
+  const span = Math.max(W, D);
+  const aspect = state.camera.aspect || 1;
+  const halfFov = (70 * Math.PI / 180) / 2;
+  // فاصله نزدیک‌تر تا حس «داخل فضا»
+  const fitDist = Math.max(
+    (D * 0.42) / Math.tan(halfFov),
+    (W * 0.42) / (Math.tan(halfFov) * Math.max(0.35, aspect)),
+    span * 0.35
+  );
+  const dist = Math.min(Math.max(fitDist, 80), span * 1.1);
+
+  state.controls.minDistance = Math.min(60, dist * 0.35);
+  state.controls.maxDistance = Math.max(span * 1.8, dist * 1.6);
+  // polar از محور Y: π/2 ≈ افقی — کمی بالا/پایین مثل نگاه انسان
+  state.controls.minPolarAngle = 0.95;
+  state.controls.maxPolarAngle = 1.65;
+  state.controls.minAzimuthAngle = -Infinity;
+  state.controls.maxAzimuthAngle = Infinity;
+  state.controls.rotateSpeed = 0.55;
+  state.controls.panSpeed = 0.45;
+  state.controls.zoomSpeed = 0.85;
+  state.controls.enablePan = true;
+  state.controls.screenSpacePanning = true;
+  state.controls.enableDamping = true;
+  state.controls.dampingFactor = 0.12;
+
+  // شروع از ارتفاع چشم، کمی عقب‌تر از مرکز (نگاه به مرکز)
+  const polar0 = Math.PI / 2; // افقی
+  const az0 = 0.35; // کمی زاویه تا orbit قفل نشود
+  state.camera.position.set(
+    target.x + dist * Math.sin(polar0) * Math.sin(az0),
+    eyeY,
+    target.z + dist * Math.sin(polar0) * Math.cos(az0)
+  );
+  state.controls.update();
+  api.setCeilingVisible(true);
+};
+
+api.applyCameraMode = function(data) {
+  const d = data || state.lastSceneData;
+  if (!d) return;
+  if (state.cameraMode === 'eye') {
+    api.applyEyeCamera(d);
+  } else {
+    // بازگردانی FOV پیش‌فرض top-down
+    if (state.camera) {
+      state.camera.fov = 42;
+      state.camera.updateProjectionMatrix();
+    }
+    api.applyTopDownCamera(d);
+    api.setCeilingVisible(!!(d.camera && d.camera.showCeiling));
+  }
+};
+
 api.buildScene = function(data) {
   if (!state.scene || !state.camera || !state.controls) return;
   api.disposeTvMedia();
@@ -267,7 +355,9 @@ api.buildScene = function(data) {
     o: openFp,
   });
   if (key === state.lastSceneKey && state.roomRoot) {
-    api.postToFlutter({ type: 'state.ready', roomId: data.roomId || data.hallId });
+    state.lastSceneData = data;
+    api.applyCameraMode(data);
+    api.postToFlutter({ type: 'state.ready', roomId: data.roomId || data.hallId, cameraMode: state.cameraMode });
     return;
   }
   state.lastSceneKey = key;
@@ -311,13 +401,15 @@ api.buildScene = function(data) {
   rim.position.set(0, H * 0.4, -D * 0.8);
   state.roomRoot.add(rim);
 
-  api.applyTopDownCamera(data);
+  state.lastSceneData = data;
+  api.applyCameraMode(data);
 
-  const baseHud = (data.name || 'فضا') + ' · شیشه · بکشید برای چرخش · نگه‌داشتن دیوار ۵ثانیه = رنگ';
+  const modeHint = state.cameraMode === 'eye' ? 'نگاه انسان' : 'از بالا';
+  const baseHud = (data.name || 'فضا') + ' · ' + modeHint + ' · بکشید برای چرخش · نگه‌داشتن دیوار ۵ثانیه = رنگ';
   state.defaultHud = baseHud;
   state.hoverRoomId = null;
   api.setHud(baseHud);
   state.ready = true;
-  api.postToFlutter({ type: 'state.ready', roomId: data.roomId || data.hallId });
+  api.postToFlutter({ type: 'state.ready', roomId: data.roomId || data.hallId, cameraMode: state.cameraMode });
 }
 

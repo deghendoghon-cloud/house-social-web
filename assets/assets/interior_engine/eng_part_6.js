@@ -95,10 +95,11 @@ window.InteriorEngine = {
     state.dragTarget = null;
     state.pinchResize = null;
     if (state.controls) state.controls.enabled = true;
+    const modeLabel = state.cameraMode === 'eye' ? 'نگاه انسان' : 'از بالا';
     api.setHud(
       state.editMode
         ? 'حالت جابه‌جایی: وسیله را بکشید و رها کنید'
-        : (state.lastSceneKey && 'از بالا · بکشید برای چرخش · نگه‌داشتن دیوار برای رنگ') ||
+        : (state.lastSceneKey && (modeLabel + ' · بکشید برای چرخش · نگه‌داشتن دیوار برای رنگ')) ||
             'آماده'
     );
   },
@@ -110,6 +111,20 @@ window.InteriorEngine = {
   },
   setOpeningColor(nodeId, colorHex) {
     this.setWallColor(nodeId, colorHex);
+  },
+  /** topDown | eye — قدم ۱: فقط زاویه/ارتفاع؛ walk در قدم‌های بعد */
+  setCameraMode(mode) {
+    const m = mode === 'eye' ? 'eye' : 'topDown';
+    state.cameraMode = m;
+    api.applyCameraMode(state.lastSceneData);
+    const label = m === 'eye' ? 'نگاه انسان' : 'از بالا';
+    const name = (state.lastSceneData && state.lastSceneData.name) || 'فضا';
+    const hud = state.editMode
+      ? 'حالت جابه‌جایی: وسیله را بکشید و رها کنید'
+      : name + ' · ' + label + ' · بکشید برای چرخش';
+    state.defaultHud = hud;
+    api.setHud(hud);
+    api.postToFlutter({ type: 'cameraMode', mode: m });
   },
 };
 
@@ -137,5 +152,7 @@ window.addEventListener('message', (ev) => {
     window.InteriorEngine.setWallColor(msg.nodeId || '', msg.colorHex || '#B3E5FC');
   } else if (msg.type === 'setOpeningColor') {
     window.InteriorEngine.setOpeningColor(msg.nodeId || '', msg.colorHex || '#90CAF9');
+  } else if (msg.type === 'setCameraMode') {
+    window.InteriorEngine.setCameraMode(msg.mode || 'topDown');
   }
 });
